@@ -1,0 +1,6 @@
+{
+  "name": "توصيل سريع - فيات دوبلو",
+  "description": "تطبيق طلب توصيل سريع وتتبع فوري للطلبات عبر فيات دوبلو مع لوحة تحكم السائق.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

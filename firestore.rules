@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTrackCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 8 && code.matches('^[0-9]{4,8}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'zonedz100@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidContactMethod(method) {
+      return method in ['مكالمة هاتفية', 'واتساب (WhatsApp)', 'فايبر (Viber)'];
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderId', 'trackCode', 'customerUid', 'name', 'phone',
+          'contactMethod', 'pickup', 'dropoff', 'cargoType',
+          'basePrice', 'itemsCount', 'distance', 'extraLoading',
+          'price', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'trackCode', 'customerUid', 'name', 'phone',
+          'contactMethod', 'pickup', 'dropoff', 'cargoType',
+          'basePrice', 'itemsCount', 'distance', 'extraLoading',
+          'price', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.orderId) &&
+        isValidTrackCode(data.trackCode) &&
+        isValidId(data.customerUid) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]{7,20}$') &&
+        data.contactMethod is string && isValidContactMethod(data.contactMethod) &&
+        data.pickup is string && data.pickup.size() >= 2 && data.pickup.size() <= 140 &&
+        data.dropoff is string && data.dropoff.size() >= 2 && data.dropoff.size() <= 140 &&
+        data.cargoType is string && data.cargoType.size() >= 2 && data.cargoType.size() <= 80 &&
+        data.basePrice is int && data.basePrice >= 0 && data.basePrice <= 100000 &&
+        data.itemsCount is int && data.itemsCount >= 1 && data.itemsCount <= 500 &&
+        data.distance is int && data.distance >= 1 && data.distance <= 2000 &&
+        data.extraLoading is int && data.extraLoading >= 0 && data.extraLoading <= 50000 &&
+        data.price is int && data.price >= 0 && data.price <= 1000000 &&
+        data.status is int && data.status >= 1 && data.status <= 4 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTrackingSummary(data) {
+      return data.keys().hasAll([
+          'trackCode', 'orderId', 'customerUid', 'customerFirstName',
+          'pickup', 'dropoff', 'cargoType', 'itemsCount', 'distance',
+          'price', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackCode', 'orderId', 'customerUid', 'customerFirstName',
+          'pickup', 'dropoff', 'cargoType', 'itemsCount', 'distance',
+          'price', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTrackCode(data.trackCode) &&
+        isValidId(data.orderId) &&
+        isValidId(data.customerUid) &&
+        data.customerFirstName is string && data.customerFirstName.size() >= 1 && data.customerFirstName.size() <= 40 &&
+        data.pickup is string && data.pickup.size() >= 2 && data.pickup.size() <= 140 &&
+        data.dropoff is string && data.dropoff.size() >= 2 && data.dropoff.size() <= 140 &&
+        data.cargoType is string && data.cargoType.size() >= 2 && data.cargoType.size() <= 80 &&
+        data.itemsCount is int && data.itemsCount >= 1 && data.itemsCount <= 500 &&
+        data.distance is int && data.distance >= 1 && data.distance <= 2000 &&
+        data.price is int && data.price >= 0 && data.price <= 1000000 &&
+        data.status is int && data.status >= 1 && data.status <= 4 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDriverConfig(data) {
+      return data.keys().hasAll([
+          'name', 'vehicle', 'phoneDisplay', 'whatsappIntl',
+          'kmRate', 'itemRate', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'vehicle', 'phoneDisplay', 'whatsappIntl',
+          'kmRate', 'itemRate', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.vehicle is string && data.vehicle.size() >= 2 && data.vehicle.size() <= 100 &&
+        data.phoneDisplay is string && data.phoneDisplay.size() >= 7 && data.phoneDisplay.size() <= 20 && data.phoneDisplay.matches('^[0-9+\\-\\s]{7,20}$') &&
+        data.whatsappIntl is string && data.whatsappIntl.size() >= 8 && data.whatsappIntl.size() <= 15 && data.whatsappIntl.matches('^[0-9]{8,15}$') &&
+        data.kmRate is int && data.kmRate >= 0 && data.kmRate <= 5000 &&
+        data.itemRate is int && data.itemRate >= 0 && data.itemRate <= 5000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.role is string && data.role in ['driver', 'admin'] &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection: /orders/{orderId} ---
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() ||
+        (isVerified() && existing().customerUid == request.auth.uid)
+      );
+
+      allow list: if isAdmin() || (
+        isVerified() && existing().customerUid == request.auth.uid
+      );
+
+      allow create: if isVerified() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().orderId == orderId &&
+        incoming().customerUid == request.auth.uid &&
+        incoming().status == 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/tracking/$(incoming().trackCode)) &&
+        getAfter(/databases/$(database)/documents/tracking/$(incoming().trackCode)).data.orderId == orderId &&
+        getAfter(/databases/$(database)/documents/tracking/$(incoming().trackCode)).data.status == 1;
+
+      allow update: if isVerified() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        isAdmin() &&
+        incoming().orderId == existing().orderId &&
+        incoming().trackCode == existing().trackCode &&
+        incoming().customerUid == existing().customerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            existing().status < 4 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        ) &&
+        getAfter(/databases/$(database)/documents/tracking/$(existing().trackCode)).data.status == incoming().status;
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // --- Collection: /tracking/{trackCode} ---
+    match /tracking/{trackCode} {
+      allow get: if isValidTrackCode(trackCode);
+      allow list: if false;
+
+      allow create: if isVerified() &&
+        isValidTrackCode(trackCode) &&
+        isValidTrackingSummary(incoming()) &&
+        incoming().trackCode == trackCode &&
+        incoming().customerUid == request.auth.uid &&
+        incoming().status == 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.trackCode == trackCode;
+
+      allow update: if isVerified() &&
+        isValidTrackCode(trackCode) &&
+        isValidTrackingSummary(incoming()) &&
+        isAdmin() &&
+        incoming().trackCode == existing().trackCode &&
+        incoming().orderId == existing().orderId &&
+        incoming().customerUid == existing().customerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        getAfter(/databases/$(database)/documents/orders/$(existing().orderId)).data.status == incoming().status;
+
+      allow delete: if isValidTrackCode(trackCode) && isAdmin();
+    }
+
+    // --- Collection: /settings/{settingId} ---
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'driver';
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'driver' &&
+        isValidDriverConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'driver' &&
+        isValidDriverConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'vehicle', 'phoneDisplay', 'whatsappIntl',
+          'kmRate', 'itemRate', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /admins/{userId} ---
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(userId) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().createdAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(userId) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+  }
+}

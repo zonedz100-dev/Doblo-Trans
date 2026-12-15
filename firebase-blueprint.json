@@ -1,0 +1,329 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "A customer delivery order containing full contact PII, route details, pricing, and status.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Unique order identifier matching the document ID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "trackCode": {
+          "type": "string",
+          "description": "Numeric tracking code used by the customer to check order progress.",
+          "minLength": 4,
+          "maxLength": 8,
+          "pattern": "^[0-9]{4,8}$"
+        },
+        "customerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer who placed the order.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer full name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer contact phone number.",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{7,20}$"
+        },
+        "contactMethod": {
+          "type": "string",
+          "description": "Customer preferred contact channel.",
+          "enum": [
+            "مكالمة هاتفية",
+            "واتساب (WhatsApp)",
+            "فايبر (Viber)"
+          ]
+        },
+        "pickup": {
+          "type": "string",
+          "description": "Pickup location address or neighborhood.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "dropoff": {
+          "type": "string",
+          "description": "Dropoff destination address or neighborhood.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "cargoType": {
+          "type": "string",
+          "description": "Selected cargo category label.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "basePrice": {
+          "type": "integer",
+          "description": "Base price in DZD for the selected cargo type."
+        },
+        "itemsCount": {
+          "type": "integer",
+          "description": "Number of items or packages."
+        },
+        "distance": {
+          "type": "integer",
+          "description": "Estimated delivery distance in kilometers."
+        },
+        "extraLoading": {
+          "type": "integer",
+          "description": "Optional loading and unloading assistance fee in DZD."
+        },
+        "price": {
+          "type": "integer",
+          "description": "Total calculated delivery price in DZD."
+        },
+        "status": {
+          "type": "integer",
+          "description": "Order fulfillment stage (1: Received, 2: Confirmed, 3: On the way, 4: Delivered)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was last updated."
+        }
+      },
+      "required": [
+        "orderId",
+        "trackCode",
+        "customerUid",
+        "name",
+        "phone",
+        "contactMethod",
+        "pickup",
+        "dropoff",
+        "cargoType",
+        "basePrice",
+        "itemsCount",
+        "distance",
+        "extraLoading",
+        "price",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackingSummary": {
+      "title": "TrackingSummary",
+      "description": "Non-PII public shipment tracking status linked atomically to an Order.",
+      "type": "object",
+      "properties": {
+        "trackCode": {
+          "type": "string",
+          "description": "Numeric tracking code matching the document ID.",
+          "minLength": 4,
+          "maxLength": 8,
+          "pattern": "^[0-9]{4,8}$"
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Linked Order document ID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer who placed the order.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerFirstName": {
+          "type": "string",
+          "description": "Customer display first name without phone PII.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "pickup": {
+          "type": "string",
+          "description": "Pickup location.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "dropoff": {
+          "type": "string",
+          "description": "Dropoff destination.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "cargoType": {
+          "type": "string",
+          "description": "Cargo category label.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "itemsCount": {
+          "type": "integer",
+          "description": "Number of items."
+        },
+        "distance": {
+          "type": "integer",
+          "description": "Estimated distance in kilometers."
+        },
+        "price": {
+          "type": "integer",
+          "description": "Total calculated price in DZD."
+        },
+        "status": {
+          "type": "integer",
+          "description": "Order fulfillment stage (1 to 4)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "trackCode",
+        "orderId",
+        "customerUid",
+        "customerFirstName",
+        "pickup",
+        "dropoff",
+        "cargoType",
+        "itemsCount",
+        "distance",
+        "price",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DriverConfig": {
+      "title": "DriverConfig",
+      "description": "Public driver profile and pricing rates configurable by the driver/admin.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Driver full display name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "vehicle": {
+          "type": "string",
+          "description": "Vehicle model and capacity description.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phoneDisplay": {
+          "type": "string",
+          "description": "Driver public contact phone.",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{7,20}$"
+        },
+        "whatsappIntl": {
+          "type": "string",
+          "description": "International WhatsApp number digits without +.",
+          "minLength": 8,
+          "maxLength": 15,
+          "pattern": "^[0-9]{8,15}$"
+        },
+        "kmRate": {
+          "type": "integer",
+          "description": "Price per kilometer in DZD."
+        },
+        "itemRate": {
+          "type": "integer",
+          "description": "Price per additional item in DZD."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "vehicle",
+        "phoneDisplay",
+        "whatsappIntl",
+        "kmRate",
+        "itemRate",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized driver/admin identity record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Verified email of the admin.",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Assigned role.",
+          "enum": [
+            "driver",
+            "admin"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "email",
+        "role",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/Order"
+      },
+      "description": "Customer delivery orders with contact PII. Readable by order owner or verified driver/admin."
+    },
+    "/tracking/{trackCode}": {
+      "schema": {
+        "$ref": "#/entities/TrackingSummary"
+      },
+      "description": "Non-PII shipment status records queried individually by tracking code."
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/DriverConfig"
+      },
+      "description": "Driver profile and rate settings. Public get, admin-only write."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Authorized admin/driver accounts."
+    }
+  }
+}
